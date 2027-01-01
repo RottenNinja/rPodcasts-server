@@ -19,7 +19,7 @@ func unix(t interface {
 func channelJSON(c store.Channel) map[string]any {
 	return map[string]any{"id": c.ID, "url": c.URL, "kind": c.Kind, "title": c.Name(), "author": c.Author, "website": c.Website,
 		"description": c.Description, "artwork": c.Artwork, "tags": nonNil(c.Tags), "speed": c.Speed, "skip_start": c.SkipStart,
-		"skip_end": c.SkipEnd, "quality": c.Quality, "check_every": c.CheckEvery, "fetch_count": c.FetchCount,
+		"skip_end": c.SkipEnd, "quality": c.Quality, "download_quality": c.DownloadQuality, "check_every": c.CheckEvery, "fetch_count": c.FetchCount,
 		"keep": c.Keep, "username": c.Username, "private": c.Password != "", "last_checked": unix(c.LastChecked), "next_check": unix(c.NextCheck),
 		"last_error": c.LastError, "retrieving": c.Retrieving}
 }

@@ -181,10 +181,10 @@ func tags(raw string, errs *[]error) []string {
 var qualities = map[string]bool{"audio": true, "480": true, "720": true, "1080": true}
 
 // quality reads a video quality; empty stays empty, which means the default.
-func quality(v Values, errs *[]error) string {
-	q := str(v, "quality")
+func quality(v Values, key, label string, errs *[]error) string {
+	q := str(v, key)
 	if q != "" && !qualities[q] {
-		*errs = append(*errs, errors.New("video quality: audio only, 480p, 720p or 1080p"))
+		*errs = append(*errs, errors.New(label+": audio only, 480p, 720p or 1080p"))
 	}
 	return q
 }
@@ -197,12 +197,16 @@ func ParseChannelSettings(v Values) (store.ChannelSettings, error) {
 		Speed:      num(v, "speed", "speed", 50, 300, &errs),
 		SkipStart:  num(v, "skip_start", "skip the first", 0, 3600, &errs),
 		SkipEnd:    num(v, "skip_end", "skip the last", 0, 3600, &errs),
-		Quality:    quality(v, &errs),
+		Quality:    quality(v, "quality", "stream quality", &errs),
 		CheckEvery: num(v, "check_every", "check every", 15, 10080, &errs),
 		FetchCount: num(v, "fetch_count", "how many to fetch", 1, 1000, &errs),
 		Keep:       num(v, "keep", "keep in the database", 1, 10000, &errs),
 		Username:   str(v, "username"),
 		Password:   v.Get("password"),
+
+		DownloadQuality: quality(v, "download_quality", "download quality", &errs),
+		// An app from before download quality doesn't send it, which keeps the saved one.
+		KeepDownloadQuality: !v.Has("download_quality"),
 	}
 	if c.Speed == 0 {
 		c.Speed = 100
@@ -288,7 +292,10 @@ func ParseServerSettings(v Values) (store.ServerSettings, error) {
 		HistoryDays: required(v, "history_days", "status history kept", 1, 90, &errs),
 		CacheGB:     num(v, "cache_gb", "media cache size", 1, 1000, &errs),
 		CacheHours:  num(v, "cache_hours", "media cache time", 1, 168, &errs),
-		Quality:     quality(v, &errs),
+		Quality:     quality(v, "quality", "stream quality", &errs),
+
+		DownloadQuality:     quality(v, "download_quality", "download quality", &errs),
+		KeepDownloadQuality: !v.Has("download_quality"),
 	}
 	// An app from before these settings sends none of them, which keeps the defaults.
 	if s.Quality == "" {

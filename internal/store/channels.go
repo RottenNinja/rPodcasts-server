@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -9,32 +10,34 @@ import (
 )
 
 type Channel struct {
-	ID           int64
-	URL          string
-	Kind         string
-	Title        string
-	Author       string
-	Website      string
-	Description  string
-	Artwork      string
-	Tags         []string
-	Speed        int
-	SkipStart    int
-	SkipEnd      int
-	Quality      string
-	CheckEvery   int
-	FetchCount   int
-	Keep         int
-	Username     string
-	Password     string
-	ETag         string
-	LastModified string
-	LastChecked  time.Time
-	NextCheck    time.Time
-	LastError    string
-	Retrieving   bool
-	Created      time.Time
-	Seq          int64
+	ID          int64
+	URL         string
+	Kind        string
+	Title       string
+	Author      string
+	Website     string
+	Description string
+	Artwork     string
+	Tags        []string
+	Speed       int
+	SkipStart   int
+	SkipEnd     int
+	Quality     string
+	// DownloadQuality is empty to use the default.
+	DownloadQuality string
+	CheckEvery      int
+	FetchCount      int
+	Keep            int
+	Username        string
+	Password        string
+	ETag            string
+	LastModified    string
+	LastChecked     time.Time
+	NextCheck       time.Time
+	LastError       string
+	Retrieving      bool
+	Created         time.Time
+	Seq             int64
 }
 
 func (c Channel) Name() string {
@@ -59,6 +62,8 @@ type Effective struct {
 	FetchCount int
 	Keep       int
 	Quality    string
+	// DownloadQuality is never empty: with none set it is Quality.
+	DownloadQuality string
 }
 
 func (c Channel) Effective(d ServerSettings) Effective {
@@ -66,6 +71,7 @@ func (c Channel) Effective(d ServerSettings) Effective {
 	if c.Quality != "" {
 		e.Quality = c.Quality
 	}
+	e.DownloadQuality = cmp.Or(c.DownloadQuality, d.DownloadQuality, e.Quality)
 	if c.CheckEvery > 0 {
 		e.CheckEvery = time.Duration(c.CheckEvery) * time.Minute
 	}
@@ -81,7 +87,7 @@ func (c Channel) Effective(d ServerSettings) Effective {
 	return e
 }
 
-const channelCols = `id, url, kind, title, author, website, description, artwork, tags, speed, skip_start, skip_end, quality,
+const channelCols = `id, url, kind, title, author, website, description, artwork, tags, speed, skip_start, skip_end, quality, download_quality,
 check_every, fetch_count, keep, username, password, etag, last_modified, last_checked, next_check, last_error, retrieving, created, seq`
 
 func (s *Store) scanChannel(row interface{ Scan(...any) error }) (Channel, error) {
@@ -90,7 +96,7 @@ func (s *Store) scanChannel(row interface{ Scan(...any) error }) (Channel, error
 	var pw []byte
 	var lc, nc, created int64
 	err := row.Scan(&c.ID, &c.URL, &c.Kind, &c.Title, &c.Author, &c.Website, &c.Description, &c.Artwork, &tags, &c.Speed,
-		&c.SkipStart, &c.SkipEnd, &c.Quality, &c.CheckEvery, &c.FetchCount, &c.Keep, &c.Username, &pw, &c.ETag,
+		&c.SkipStart, &c.SkipEnd, &c.Quality, &c.DownloadQuality, &c.CheckEvery, &c.FetchCount, &c.Keep, &c.Username, &pw, &c.ETag,
 		&c.LastModified, &lc, &nc, &c.LastError, &c.Retrieving, &created, &c.Seq)
 	if errors.Is(err, sql.ErrNoRows) {
 		return c, ErrNotFound
@@ -178,6 +184,9 @@ type ChannelSettings struct {
 	Username   string
 	Password   string
 	KeepPass   bool
+
+	DownloadQuality     string
+	KeepDownloadQuality bool
 }
 
 func (s *Store) SetChannelSettings(ctx context.Context, id int64, v ChannelSettings) error {
@@ -191,6 +200,10 @@ func (s *Store) SetChannelSettings(ctx context.Context, id int64, v ChannelSetti
 			title_own = CASE WHEN ?='' THEN 0 WHEN ? NOT IN (title, url) THEN 1 ELSE title_own END, title = CASE WHEN ?='' THEN title ELSE ? END`
 		args := []any{tagText(v.Tags), v.Speed, v.SkipStart, v.SkipEnd, v.Quality, v.CheckEvery, v.FetchCount, v.Keep, v.Username, seq,
 			v.Title, v.Title, v.Title, v.Title}
+		if !v.KeepDownloadQuality {
+			q += `, download_quality=?`
+			args = append(args, v.DownloadQuality)
+		}
 		if !v.KeepPass {
 			q += `, password=?`
 			args = append(args, s.seal(v.Password))

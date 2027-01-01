@@ -35,7 +35,7 @@
     <dt>Fetch</dt><dd>{{if .Eff.FetchCount}}newest {{.Eff.FetchCount}}{{else}}whole feed{{end}}{{if not .C.FetchCount}} <span class="faint">(server default)</span>{{end}}</dd>
     <dt>Keep</dt><dd>{{if .Eff.Keep}}newest {{.Eff.Keep}}{{else}}everything{{end}}{{if not .C.Keep}} <span class="faint">(server default)</span>{{end}}</dd>
   </dl>
-  {{with .C.Description}}<p class="muted small clamp">{{.}}</p>{{end}}
+  {{with .C.Description}}<div class="prose muted small clamp">{{describe .}}</div>{{end}}
 </section>
 <ul class="card list eps">
 {{range .Rows}}{{template "eprow" .}}{{else}}<li class="card-foot-empty">No episodes yet.</li>{{end}}

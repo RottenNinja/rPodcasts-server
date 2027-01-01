@@ -10,7 +10,7 @@
       <p class="faint small mono wrap">{{.P.URL}}</p>
     </div>
   </div>
-  {{with .P.Description}}<p class="muted small clamp">{{.}}</p>{{end}}
+  {{with .P.Description}}<div class="prose muted small clamp">{{describe .}}</div>{{end}}
 </section>
 {{if .P.Following}}
 <div class="card card-pad banner narrow">You already follow this podcast. <a href="/channels/{{.P.Following}}">Open it</a></div>

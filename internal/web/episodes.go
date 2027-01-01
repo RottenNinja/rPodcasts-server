@@ -106,6 +106,11 @@ func (s *Server) episodePage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	set, err := s.st.ServerSettings(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	ctxName := r.URL.Query().Get("from")
 	next := s.upNext(r.Context(), v, id, ctxName, 5)
 	start, _ := strconv.Atoi(r.URL.Query().Get("t"))
@@ -135,7 +140,9 @@ func (s *Server) episodePage(w http.ResponseWriter, r *http.Request) {
 			Position    int
 			Speed       int
 			HasChapters bool
-		}{e, ch, p, art, Sanitize(e.Notes), next, ctxName, self, start, position, ch.Speed, e.ChaptersURL != "" || len(e.Chapters) > 0}})
+			Video       bool
+		}{e, ch, p, art, Sanitize(e.Notes, true), next, ctxName, self, start, position, ch.Speed, e.ChaptersURL != "" || len(e.Chapters) > 0,
+			e.PlaysAs(ch.Effective(set).Quality) == "video"}})
 }
 
 // upNext lists what plays after id in the playlist it was started from.
@@ -238,6 +245,11 @@ func (s *Server) episodePlay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	prefs, _ := s.st.Prefs(ctx)
+	set, err := s.st.ServerSettings(ctx)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	type nextInfo struct {
 		ID    int64  `json:"id"`
 		Title string `json:"title"`
@@ -264,7 +276,7 @@ func (s *Server) episodePlay(w http.ResponseWriter, r *http.Request) {
 		Autoplay    bool      `json:"autoplay"`
 		PageURL     string    `json:"page_url"`
 		Error       string    `json:"error,omitempty"`
-	}{ID: e.ID, Title: e.Title, Channel: ch.Name(), Artwork: e.Artwork, Media: e.Media, Duration: e.Duration, Speed: ch.Speed,
+	}{ID: e.ID, Title: e.Title, Channel: ch.Name(), Artwork: e.Artwork, Media: e.PlaysAs(ch.Effective(set).Quality), Duration: e.Duration, Speed: ch.Speed,
 		SkipStart: ch.SkipStart, SkipEnd: ch.SkipEnd, SkipBack: prefs.SkipBack, SkipForward: prefs.SkipForward, NextAt: prefs.NextAt, Chapters: e.ChaptersURL != "" || len(e.Chapters) > 0, PageURL: e.PageURL}
 	if out.Artwork == "" {
 		out.Artwork = ch.Artwork
@@ -284,7 +296,7 @@ func (s *Server) episodePlay(w http.ResponseWriter, r *http.Request) {
 	if !e.Streamed() {
 		out.Src = e.MediaURL
 	} else {
-		p, err := s.streams.Prepare(ctx, e)
+		p, err := s.streams.Prepare(ctx, e, false)
 		if err != nil {
 			out.Error = "downloader engine: " + err.Error()
 		}

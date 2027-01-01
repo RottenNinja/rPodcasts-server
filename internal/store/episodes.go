@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"time"
 
 	"podcasts/internal/engine"
@@ -53,6 +54,23 @@ func (e Episode) Direct() bool { return e.MediaURL != "" }
 
 // Streamed episodes play through the server's media cache: videos, and anything without its own enclosure.
 func (e Episode) Streamed() bool { return !e.Direct() || e.Media == "video" }
+
+// OriginalURL is the web page of an episode played through the downloader engine, else empty.
+func (e Episode) OriginalURL() string {
+	u, err := url.Parse(e.PageURL)
+	if e.Direct() || err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return ""
+	}
+	return e.PageURL
+}
+
+// PlaysAs is what the player shows: a video at the "audio" quality is only its sound.
+func (e Episode) PlaysAs(quality string) string {
+	if e.Media == "video" && quality == "audio" {
+		return "audio"
+	}
+	return e.Media
+}
 
 const episodeCols = `id, channel_id, guid, media_url, page_url, title, notes, published, date_quality, duration, media, mime, size, season, number, type,
 artwork, chapters_url, chapters, transcript_url, created, seq`

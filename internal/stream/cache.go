@@ -360,7 +360,7 @@ func (s *Server) sweep(ctx context.Context) {
 
 // serve answers a stream or a download out of the cache, starting the fetch into it when nobody has yet.
 func (s *Server) serve(w http.ResponseWriter, r *http.Request, e store.Episode, who string, download bool, offset int) {
-	q, err := s.quality(r.Context(), e)
+	q, err := s.quality(r.Context(), e, download)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
@@ -378,7 +378,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, e store.Episode, 
 			busy("fetch")
 			return
 		}
-		go s.fill(fetch, it, e)
+		go s.fill(fetch, it, e, q)
 	}
 	s.sweep(r.Context())
 	ctx, cancel := context.WithCancel(r.Context())
@@ -397,7 +397,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, e store.Episode, 
 			return
 		}
 		defer s.release()
-		res, err := s.formats(ctx, e)
+		res, err := s.formats(ctx, e, q)
 		if err != nil {
 			s.end(s.track.AddStream(e.ID, e.Title, "resolve", who, offset, cancel), err)
 			http.Error(w, "downloader engine: "+err.Error(), http.StatusBadGateway)
@@ -428,7 +428,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, e store.Episode, 
 		}
 	}
 	if offset > 0 && !download {
-		if !v.done && !s.reached(ctx, e, v.written, offset) {
+		if !v.done && !s.reached(ctx, e, q, v.written, offset) {
 			remote("joined", func(res source, st *status.Stream) error { return s.join(ctx, w, res, offset, st) })
 			return
 		}
@@ -494,8 +494,8 @@ func (s *Server) makeRoom(ctx context.Context) bool {
 }
 
 // reached guesses, from its expected size and length, whether a joined file being fetched already holds offset seconds.
-func (s *Server) reached(ctx context.Context, e store.Episode, written int64, offset int) bool {
-	res, err := s.formats(ctx, e)
+func (s *Server) reached(ctx context.Context, e store.Episode, q string, written int64, offset int) bool {
+	res, err := s.formats(ctx, e, q)
 	if err != nil || res.Single != nil {
 		return true
 	}
@@ -522,11 +522,11 @@ func (s *Server) cut(ctx context.Context, w http.ResponseWriter, it *item, e sto
 }
 
 // fill fetches an episode into its cache item; it runs on after the device that asked has gone, so the next request finds it.
-func (s *Server) fill(fetch context.Context, it *item, e store.Episode) {
+func (s *Server) fill(fetch context.Context, it *item, e store.Episode, q string) {
 	ctx, cancel := context.WithCancel(fetch)
 	defer cancel()
 	st := s.track.AddStream(e.ID, e.Title, "caching", "media cache", 0, cancel)
-	seekable, err := s.fetch(ctx, it, e, st)
+	seekable, err := s.fetch(ctx, it, e, q, st)
 	if errors.Is(err, context.Canceled) {
 		err = errors.New("stopped")
 	}
@@ -546,8 +546,8 @@ func (s *Server) fill(fetch context.Context, it *item, e store.Episode) {
 }
 
 // fetch fills the item's file; a joined file also comes back as a seekable copy to put in its place.
-func (s *Server) fetch(ctx context.Context, it *item, e store.Episode, st *status.Stream) (seekable *item, err error) {
-	res, err := s.formats(ctx, e)
+func (s *Server) fetch(ctx context.Context, it *item, e store.Episode, q string, st *status.Stream) (seekable *item, err error) {
+	res, err := s.formats(ctx, e, q)
 	if err != nil {
 		return nil, err
 	}

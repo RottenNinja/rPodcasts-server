@@ -18,19 +18,26 @@ var (
 		"li": "li", "blockquote": "blockquote", "h1": "h3", "h2": "h3", "h3": "h3", "h4": "h4", "h5": "h4", "h6": "h4", "a": "a", "code": "code", "pre": "pre", "hr": "hr"}
 )
 
-// Sanitize keeps a small set of tags from show notes, escapes the rest, and makes timestamps seek the player.
-func Sanitize(notes string) template.HTML {
+// Sanitize keeps a small set of tags from a feed's HTML and links bare addresses; seek makes timestamps seek the player.
+func Sanitize(notes string, seek bool) template.HTML {
 	src := dropRe.ReplaceAllString(notes, "")
 	if !strings.Contains(src, "<") {
 		src = strings.ReplaceAll(html.EscapeString(html.UnescapeString(src)), "\n", "<br>")
-		return template.HTML(linkText(src, true))
+		return template.HTML(linkText(src, seek))
 	}
 	var b strings.Builder
 	open := map[string]int{}
 	last := 0
 	inLink := 0
+	text := func(raw string) {
+		if escaped := html.EscapeString(html.UnescapeString(raw)); inLink == 0 {
+			b.WriteString(linkText(escaped, seek))
+		} else {
+			b.WriteString(escaped)
+		}
+	}
 	for _, m := range tagRe.FindAllStringSubmatchIndex(src, -1) {
-		b.WriteString(linkText(html.EscapeString(html.UnescapeString(src[last:m[0]])), inLink == 0))
+		text(src[last:m[0]])
 		last = m[1]
 		closing := src[m[2]:m[3]] == "/"
 		name := strings.ToLower(src[m[4]:m[5]])
@@ -74,7 +81,7 @@ func Sanitize(notes string) template.HTML {
 		}
 		open[out]++
 	}
-	b.WriteString(linkText(html.EscapeString(html.UnescapeString(src[last:])), inLink == 0))
+	text(src[last:])
 	for t, n := range open {
 		for range n {
 			b.WriteString("</" + t + ">")
@@ -83,20 +90,20 @@ func Sanitize(notes string) template.HTML {
 	return template.HTML(b.String())
 }
 
-// linkText turns timestamps into seek links and bare addresses into links, in already-escaped text.
-func linkText(escaped string, links bool) string {
-	if !links {
-		return escaped
+// linkText turns bare addresses into links, and with seek timestamps into seek links, in already-escaped text.
+func linkText(escaped string, seek bool) string {
+	out := escaped
+	if seek {
+		out = timestampRe.ReplaceAllStringFunc(out, func(m string) string {
+			p := strings.Split(m, ":")
+			secs := 0
+			for _, x := range p {
+				n, _ := strconv.Atoi(x)
+				secs = secs*60 + n
+			}
+			return `<a href="#" class="ts" data-seek="` + strconv.Itoa(secs) + `">` + m + `</a>`
+		})
 	}
-	out := timestampRe.ReplaceAllStringFunc(escaped, func(m string) string {
-		p := strings.Split(m, ":")
-		secs := 0
-		for _, x := range p {
-			n, _ := strconv.Atoi(x)
-			secs = secs*60 + n
-		}
-		return `<a href="#" class="ts" data-seek="` + strconv.Itoa(secs) + `">` + m + `</a>`
-	})
 	return urlRe.ReplaceAllStringFunc(out, func(u string) string {
 		if strings.Contains(u, "data-seek") {
 			return u

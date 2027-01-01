@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1 (2027-01-01)
+
+- Videos, and other episodes played through the downloader engine, have an Original video (or Original page) link under their details on the web, in place of Web page in the menu.
+- Links in podcast descriptions, on a podcast's page and its preview, can be clicked, and HTML in them no longer shows as tags.
+- Videos have a Download quality, for the app's downloads, separate from Stream quality, in Server settings and in each podcast's settings.
+- Fixed the web player showing a black video for a video episode whose podcast is set to Audio only; it now plays as audio.
+
 ## 1.2.0 (2026-11-21)
 
 - Hide played episodes is on for the built-in playlists of a new library, and for a playlist created by an app that doesn't send the setting; existing playlists keep theirs.

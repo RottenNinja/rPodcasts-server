@@ -67,6 +67,10 @@ func Open(path string, masterKey []byte) (*Store, error) {
 	if err := s.addColumn("channels", "title_own", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return nil, err
 	}
+	if err := s.addColumn("channels", "download_quality", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("download quality: %w", err)
+	}
 	if err := s.addColumn("episodes", "chapters", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("episode chapters: %w", err)
@@ -414,8 +418,11 @@ type ServerSettings struct {
 	// CacheGB and CacheHours bound the media cache: whichever is reached first drops the files used longest ago.
 	CacheGB    int `json:"cache_gb"`
 	CacheHours int `json:"cache_hours"`
-	// Quality is the video quality of every channel that sets none of its own.
+	// Quality is the streaming video quality of every channel that sets none of its own.
 	Quality string `json:"quality"`
+	// DownloadQuality is the same for downloads; empty follows the channel's streaming quality.
+	DownloadQuality     string `json:"download_quality"`
+	KeepDownloadQuality bool   `json:"-"`
 }
 
 func DefaultServerSettings() ServerSettings {
@@ -471,6 +478,13 @@ func (s *Store) ServerSettings(ctx context.Context) (ServerSettings, error) {
 }
 
 func (s *Store) SetServerSettings(ctx context.Context, v ServerSettings) error {
+	if v.KeepDownloadQuality {
+		saved, err := s.ServerSettings(ctx)
+		if err != nil {
+			return err
+		}
+		v.DownloadQuality = saved.DownloadQuality
+	}
 	return s.tx(ctx, func(t *Tx) error { return t.putJSON("server", v) })
 }
 

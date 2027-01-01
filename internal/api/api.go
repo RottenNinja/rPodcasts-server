@@ -644,7 +644,8 @@ func (s *Server) streamLink(r *http.Request, in url.Values) (any, error) {
 	if !e.Streamed() {
 		return map[string]any{"url": e.MediaURL, "joined": false}, nil
 	}
-	p, err := s.streams.Prepare(r.Context(), e)
+	download := in.Get("download") == "1"
+	p, err := s.streams.Prepare(r.Context(), e, download)
 	if err != nil {
 		return nil, apiError{http.StatusBadGateway, "downloader engine: " + err.Error()}
 	}
@@ -654,7 +655,7 @@ func (s *Server) streamLink(r *http.Request, in url.Values) (any, error) {
 			return nil, err
 		}
 	}
-	return map[string]any{"url": s.streams.Link(id, in.Get("download") == "1"), "joined": p.Joined, "download": s.streams.Link(id, true), "size": p.Size,
+	return map[string]any{"url": s.streams.Link(id, download), "joined": p.Joined, "download": s.streams.Link(id, true), "size": p.Size,
 		"duration": p.Duration}, nil
 }
 

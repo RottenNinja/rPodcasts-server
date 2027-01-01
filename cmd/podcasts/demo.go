@@ -39,7 +39,7 @@ func seedDemo(ctx context.Context, st *store.Store, jm *jobs.Manager, lib *libra
 		keep[ch.ID] = true
 		if !created && !slices.Equal(ch.Tags, f.Tags) {
 			err := st.SetChannelSettings(ctx, ch.ID, store.ChannelSettings{Tags: f.Tags, Speed: ch.Speed, SkipStart: ch.SkipStart, SkipEnd: ch.SkipEnd,
-				Quality: ch.Quality, CheckEvery: ch.CheckEvery, FetchCount: ch.FetchCount, Keep: ch.Keep, Username: ch.Username, KeepPass: true})
+				Quality: ch.Quality, CheckEvery: ch.CheckEvery, FetchCount: ch.FetchCount, Keep: ch.Keep, Username: ch.Username, KeepPass: true, KeepDownloadQuality: true})
 			if err != nil {
 				return err
 			}

@@ -285,6 +285,8 @@ a.row:hover { background: var(--surface-2); text-decoration: none; }
 .epage-meta h1 { display: block; font-size: 1.35rem; overflow-wrap: anywhere; }
 .epage-channel { display: inline-block; margin: .3rem 0 .15rem; font-weight: 600; }
 .epage-meta p { margin: 0; }
+.epage-original { display: inline-flex; align-items: center; gap: .35rem; margin-top: .4rem; }
+.epage-original .i { width: 1em; height: 1em; }
 .is-video .epage-meta { max-width: none; text-align: left; margin-top: .5rem; }
 .stage { position: relative; width: min(100%, 62vh * 16 / 9); margin: 0 auto; }
 .stage-pic { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }

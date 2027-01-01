@@ -124,24 +124,28 @@ type Prepared struct {
 }
 
 // Prepare resolves an episode's formats ahead of playback, so errors show before the player starts.
-func (s *Server) Prepare(ctx context.Context, e store.Episode) (Prepared, error) {
+func (s *Server) Prepare(ctx context.Context, e store.Episode, download bool) (Prepared, error) {
 	if !e.Streamed() {
 		return Prepared{Size: e.Size, Duration: e.Duration}, nil
 	}
-	if q, err := s.quality(ctx, e); err == nil && e.Duration > 0 {
+	q, err := s.quality(ctx, e, download)
+	if err != nil {
+		return Prepared{}, err
+	}
+	if e.Duration > 0 {
 		if size, ok := s.cache.complete(e.ID, q); ok {
 			return Prepared{Size: size, Duration: e.Duration}, nil
 		}
 	}
-	res, err := s.formats(ctx, e)
+	res, err := s.formats(ctx, e, q)
 	if err != nil {
 		return Prepared{}, err
 	}
 	return Prepared{Joined: res.Single == nil, Duration: max(res.Duration, e.Duration), Size: res.size()}, nil
 }
 
-// quality is what the engine is asked for, "audio", "480", "720" or "1080": the channel's own, or else the server's default.
-func (s *Server) quality(ctx context.Context, e store.Episode) (string, error) {
+// quality is what the engine is asked for, "audio", "480", "720" or "1080", to stream or to download the episode.
+func (s *Server) quality(ctx context.Context, e store.Episode, download bool) (string, error) {
 	if !e.Direct() && e.PageURL == "" {
 		return "", errors.New("this episode has no web page to stream from")
 	}
@@ -153,18 +157,18 @@ func (s *Server) quality(ctx context.Context, e store.Episode) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	q := ch.Effective(set).Quality
+	eff := ch.Effective(set)
+	q := eff.Quality
+	if download {
+		q = eff.DownloadQuality
+	}
 	if e.Media == "audio" && q != "audio" && ch.Kind == "feed" {
 		q = "audio"
 	}
 	return q, nil
 }
 
-func (s *Server) formats(ctx context.Context, e store.Episode) (source, error) {
-	q, err := s.quality(ctx, e)
-	if err != nil {
-		return source{}, err
-	}
+func (s *Server) formats(ctx context.Context, e store.Episode, q string) (source, error) {
 	key := fmt.Sprintf("%d:%s", e.ID, q)
 	s.mu.Lock()
 	c, ok := s.links[key]
@@ -182,6 +186,7 @@ func (s *Server) formats(ctx context.Context, e store.Episode) (source, error) {
 		return c.res, nil
 	}
 	var res source
+	var err error
 	if e.Direct() {
 		res, err = s.enclosure(ctx, e, q)
 	} else {

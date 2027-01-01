@@ -11,13 +11,19 @@
     <label>Skip the last (s)<input type="number" name="skip_end" min="0" max="3600" value="{{$c.SkipEnd}}"></label>
   </div>
   {{if .Video}}<div class="field-row">
-    <label>Video quality<select name="quality">
+    <label>Stream quality<select name="quality">
       <option value="" {{if not $c.Quality}}selected{{end}}>Default ({{if eq .Set.Quality "audio"}}audio only{{else}}{{.Set.Quality}}p{{end}})</option>
       <option value="audio" {{if eq $c.Quality "audio"}}selected{{end}}>Audio only</option>
       <option value="480" {{if eq $c.Quality "480"}}selected{{end}}>480p</option>
       <option value="720" {{if eq $c.Quality "720"}}selected{{end}}>720p</option>
-      <option value="1080" {{if eq $c.Quality "1080"}}selected{{end}}>1080p</option></select><small>For streaming and app downloads. A podcast's own videos are made smaller on the server when they are larger than this.</small></label>
-  </div>{{else}}<input type="hidden" name="quality" value="{{$c.Quality}}">{{end}}
+      <option value="1080" {{if eq $c.Quality "1080"}}selected{{end}}>1080p</option></select><small>A podcast's own videos are made smaller on the server when they are larger than this.</small></label>
+    <label>Download quality<select name="download_quality">{{$d := .Set.DownloadQuality}}
+      <option value="" {{if not $c.DownloadQuality}}selected{{end}}>Default ({{if not $d}}same as streaming{{else if eq $d "audio"}}audio only{{else}}{{$d}}p{{end}})</option>
+      <option value="audio" {{if eq $c.DownloadQuality "audio"}}selected{{end}}>Audio only</option>
+      <option value="480" {{if eq $c.DownloadQuality "480"}}selected{{end}}>480p</option>
+      <option value="720" {{if eq $c.DownloadQuality "720"}}selected{{end}}>720p</option>
+      <option value="1080" {{if eq $c.DownloadQuality "1080"}}selected{{end}}>1080p</option></select><small>For the app's new downloads.</small></label>
+  </div>{{else}}<input type="hidden" name="quality" value="{{$c.Quality}}"><input type="hidden" name="download_quality" value="{{$c.DownloadQuality}}">{{end}}
   <h3 class="sub">Reading <small class="faint">empty uses the server default</small></h3>
   <div class="field-row">
     <label>Check every (min)<input type="number" name="check_every" min="15" max="10080" value="{{if $c.CheckEvery}}{{$c.CheckEvery}}{{end}}" placeholder="{{.Set.CheckEvery}}"></label>

@@ -221,7 +221,8 @@ var funcs = template.FuncMap{
 		}
 		return template.URL("?" + q.Encode())
 	},
-	"itoa": strconv.Itoa,
+	"itoa":     strconv.Itoa,
+	"describe": func(s string) template.HTML { return Sanitize(s, false) },
 }
 
 // page is what every full page template receives.

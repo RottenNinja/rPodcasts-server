@@ -26,11 +26,17 @@
   <div class="field-row">
     <label>Keep in the database<input type="number" name="keep" min="1" max="10000" value="{{if .S.Keep}}{{.S.Keep}}{{end}}" placeholder="everything"><small>Newest per channel.</small></label>
     <label>Read further back, default depth<input type="number" name="deep_depth" min="1" max="5000" required value="{{.S.DeepDepth}}"></label>
-    <label>Video quality<select name="quality">{{$q := .S.Quality}}
+    <label>Stream quality<select name="quality">{{$q := .S.Quality}}
       <option value="audio" {{if eq $q "audio"}}selected{{end}}>Audio only</option>
       <option value="480" {{if eq $q "480"}}selected{{end}}>480p</option>
       <option value="720" {{if eq $q "720"}}selected{{end}}>720p</option>
-      <option value="1080" {{if eq $q "1080"}}selected{{end}}>1080p</option></select><small>For streaming and app downloads.</small></label>
+      <option value="1080" {{if eq $q "1080"}}selected{{end}}>1080p</option></select><small>For videos played from the server.</small></label>
+    <label>Download quality<select name="download_quality">{{$d := .S.DownloadQuality}}
+      <option value="" {{if not $d}}selected{{end}}>Same as streaming</option>
+      <option value="audio" {{if eq $d "audio"}}selected{{end}}>Audio only</option>
+      <option value="480" {{if eq $d "480"}}selected{{end}}>480p</option>
+      <option value="720" {{if eq $d "720"}}selected{{end}}>720p</option>
+      <option value="1080" {{if eq $d "1080"}}selected{{end}}>1080p</option></select><small>For videos the app downloads.</small></label>
   </div>
   <div class="field-row">
     <label>Refreshes at once<input type="number" name="refreshes" min="1" max="8" required value="{{.S.Refreshes}}"></label>
